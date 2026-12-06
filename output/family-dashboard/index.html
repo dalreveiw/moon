@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>우리 가족 대시보드</title>
+
+<!-- 홈 화면에 추가했을 때 주소창 없이 열리게 (iPhone·iPad) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="가족판">
+<!-- 같은 용도 (Android 일부 브라우저) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF4D6">
+<!-- 홈 화면 앱 설정(안드로이드)과 아이콘: 이 폴더의 파일들을 함께 올려 주세요 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg1:#FFF4D6; --bg2:#FFE3EC;
+    --ink:#4A3B5C; --soft:#8C7A9E;
+    --card:#FFFFFF;
+    --pink:#FF8FB1; --yellow:#FFD45C; --mint:#7ED9C3; --sky:#86C5FF; --lilac:#C3A6FF;
+    --sun:#E8505B; --sat:#3E8EF7;
+    --radius:28px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%; overflow:hidden}
+  body{
+    font-family:'Jua','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 100%);
+    user-select:none; -webkit-user-select:none;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  /* 배경의 동글동글 장식 */
+  body::before,body::after{
+    content:""; position:fixed; border-radius:50%; z-index:0; pointer-events:none; opacity:.35;
+  }
+  body::before{width:45vh;height:45vh;background:var(--mint);left:-12vh;bottom:-15vh}
+  body::after{width:35vh;height:35vh;background:var(--sky);right:-10vh;top:-12vh}
+
+  .app{
+    position:relative; z-index:1;
+    height:100%; display:grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap:2.5vh; padding:3vh 3vh 7vh;
+  }
+  .card{
+    background:var(--card); border-radius:var(--radius);
+    box-shadow:0 1vh 0 rgba(74,59,92,.08), 0 .4vh 2vh rgba(74,59,92,.08);
+  }
+  .left{display:grid; grid-template-rows: 1fr auto; gap:2.5vh; min-height:0}
+
+  /* ── 시계 ── */
+  .clock{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:2vh; text-align:center; min-height:0;
+  }
+  .time{display:flex; align-items:baseline; gap:2vh; line-height:.9}
+  .ampm{font-size:7vh; color:var(--soft)}
+  .hm{font-size:21vh; letter-spacing:-.5vh; font-variant-numeric:tabular-nums}
+  .hm .colon{animation:blink 2s steps(1) infinite; color:var(--pink)}
+  @keyframes blink{50%{opacity:.25}}
+  .date{font-size:7vh; margin-top:2vh; white-space:nowrap}
+  .date .dow{display:inline-block; padding:.2vh 2.2vh; border-radius:99px; background:var(--yellow); margin-left:1vh}
+  .date .dow.sun{background:#FFD1D5; color:var(--sun)}
+  .date .dow.sat{background:#D4E7FF; color:var(--sat)}
+
+  /* ── 날씨 ── */
+  .weather{display:grid; grid-template-columns:1fr 1fr; gap:2.5vh}
+  .wx{padding:2.2vh 2.5vh; display:flex; flex-direction:column; align-items:center; text-align:center}
+  .wx h3{margin:0; font-weight:normal; font-size:4.2vh; padding:.3vh 2.4vh; border-radius:99px; color:#fff}
+  .wx.today h3{background:var(--pink)}
+  .wx.tomorrow h3{background:var(--lilac)}
+  .wx .icon{font-size:11vh; line-height:1.15; margin:.6vh 0 0}
+  .wx .label{font-size:4.4vh}
+  .wx .temps{font-size:4.4vh; margin-top:.6vh}
+  .wx .hi{color:var(--sun)} .wx .lo{color:var(--sat)}
+  .wx .now{font-size:3.6vh; white-space:nowrap; color:var(--soft); margin-top:.4vh}
+  .wx .rain{font-size:3.6vh; color:var(--soft); white-space:nowrap; margin-top:.4vh}
+  .wxmeta{grid-column:1 / -1; text-align:center; font-size:2.2vh; color:var(--soft); margin-top:-1.2vh}
+
+  /* ── 할 일 ── */
+  .todo{display:flex; flex-direction:column; padding:2.6vh 2.8vh; min-height:0}
+  .todo-head{display:flex; align-items:center; justify-content:space-between; gap:1vh}
+  .todo-head h2{margin:0; font-weight:normal; font-size:6vh}
+  .progress{font-size:4.2vh; color:var(--soft)}
+  .bar{height:2vh; border-radius:99px; background:#F3ECF7; margin:1.4vh 0 1.8vh; overflow:hidden}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--mint),var(--sky)); border-radius:99px; transition:width .5s}
+  .list{list-style:none; margin:0; padding:0; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:1.6vh}
+  .item{
+    display:flex; align-items:center; gap:2vh;
+    padding:1.6vh 2.2vh; border-radius:22px; font-size:5.2vh;
+    background:#FFF8E8; border:.5vh solid transparent; cursor:pointer;
+    transition:transform .12s, background .25s;
+  }
+  .item:nth-child(5n+2){background:#EAFBF6}
+  .item:nth-child(5n+3){background:#EEF6FF}
+  .item:nth-child(5n+4){background:#F6F0FF}
+  .item:nth-child(5n+5){background:#FFEFF4}
+  .item:active{transform:scale(.97)}
+  .box{
+    flex:none; width:7vh; height:7vh; border-radius:50%;
+    border:.6vh solid #D9CCE5; background:#fff;
+    display:grid; place-items:center; font-size:4.6vh; color:#fff;
+    transition:background .2s, border-color .2s;
+  }
+  .item .text{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .item.done .box{background:var(--mint); border-color:var(--mint)}
+  .item.done .text{text-decoration:line-through; text-decoration-thickness:.5vh; color:#B3A6BF}
+  .item.pop .box{animation:pop .35s}
+  @keyframes pop{40%{transform:scale(1.3)}}
+  .del{display:none; flex:none; border:0; border-radius:50%; width:6.5vh; height:6.5vh; font-size:3.6vh; background:#FFD1D5; color:var(--sun); font-family:inherit; cursor:pointer}
+  .editing .del{display:grid; place-items:center}
+  .editing .box{display:none}
+  .editing .item{cursor:default}
+
+  .addrow{display:none; gap:1.2vh; margin-top:1.6vh}
+  .editing .addrow{display:flex}
+  .addrow input{
+    flex:1; min-width:0; font-family:inherit; font-size:4vh; color:var(--ink);
+    padding:1.2vh 2vh; border-radius:18px; border:.4vh solid #E6DCEF; outline:none; user-select:text; -webkit-user-select:text;
+  }
+  .addrow input:focus{border-color:var(--lilac)}
+  .btn{
+    font-family:inherit; font-size:3.4vh; border:0; border-radius:99px; cursor:pointer;
+    padding:1vh 2.6vh; background:#F3ECF7; color:var(--ink);
+  }
+  .btn.primary{background:var(--lilac); color:#fff}
+  .yay{display:none; text-align:center; font-size:5vh; margin-top:1.4vh; color:var(--pink)}
+  .alldone .yay{display:block; animation:bounce 1.2s ease-in-out infinite}
+  @keyframes bounce{50%{transform:translateY(-1vh)}}
+  .editing .yay{display:none}
+
+  /* ── 오른쪽 아래 작은 버튼들 ── */
+  .tools{position:fixed; right:calc(1.4vh + env(safe-area-inset-right)); bottom:calc(1.2vh + env(safe-area-inset-bottom)); z-index:5; display:flex; gap:1vh; align-items:center}
+  .tools .btn{font-size:2.4vh; padding:.8vh 1.8vh; background:rgba(255,255,255,.75)}
+  .lock{font-size:2.2vh; color:var(--soft); background:rgba(255,255,255,.75); border-radius:99px; padding:.8vh 1.6vh}
+
+  /* ── 밤 화면 ── */
+  .night{
+    position:fixed; inset:0; z-index:100; background:#000;
+    display:none; align-items:center; justify-content:center; cursor:none;
+  }
+  .night.on{display:flex}
+  .night .peek{color:#3a3a3a; font-size:14vh; opacity:0; transition:opacity .6s; font-variant-numeric:tabular-nums}
+  .night .peek.show{opacity:1}
+
+  /* 세로로 들었을 때도 깨지지 않게 */
+  @media (orientation:portrait){
+    .app{grid-template-columns:1fr; grid-template-rows:auto 1fr; overflow:auto}
+    .hm{font-size:15vw} .ampm{font-size:5vw} .date{font-size:5vw}
+    .wx .icon{font-size:12vw}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <section class="left">
+    <div class="card clock">
+      <div class="time"><span class="ampm" id="ampm">오전</span><span class="hm" id="hm">0<span class="colon">:</span>00</span></div>
+      <div class="date" id="date">1월 1일</div>
+    </div>
+
+    <div class="weather">
+      <div class="card wx today">
+        <h3>오늘</h3>
+        <div class="icon" id="tIcon">⏳</div>
+        <div class="label" id="tLabel">불러오는 중</div>
+        <div class="temps" id="tTemps">&nbsp;</div>
+        <div class="now" id="tNow">&nbsp;</div>
+      </div>
+      <div class="card wx tomorrow">
+        <h3>내일</h3>
+        <div class="icon" id="mIcon">⏳</div>
+        <div class="label" id="mLabel">불러오는 중</div>
+        <div class="temps" id="mTemps">&nbsp;</div>
+        <div class="rain" id="mRain">&nbsp;</div>
+      </div>
+      <div class="wxmeta" id="wxMeta">양주 옥정·고읍 날씨 · Open-Meteo</div>
+    </div>
+  </section>
+
+  <section class="card todo" id="todo">
+    <div class="todo-head">
+      <h2>✨ 오늘 할 일</h2>
+      <span class="progress" id="progress">0 / 0</span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <ul class="list" id="list"></ul>
+    <div class="addrow">
+      <input id="newText" maxlength="20" placeholder="예: 🐶 강아지 밥 주기" enterkeyhint="done">
+      <button class="btn primary" id="addBtn">추가</button>
+    </div>
+    <div class="yay">🎉 다 했어요! 최고! 🎉</div>
+  </section>
+</div>
+
+<div class="tools">
+  <span class="lock" id="lockState">화면 켜짐 유지: 확인 중</span>
+  <button class="btn" id="fsBtn">⛶ 전체 화면</button>
+  <button class="btn" id="editBtn">✏️ 목록 고치기</button>
+</div>
+
+<div class="night" id="night"><div class="peek" id="peek"></div></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ───────── 설정 ───────── */
+  // 양주 옥정·고읍 부근 좌표(위도·경도) — 임시값입니다.
+  // 정확한 지점으로 바꾸려면 지도 앱에서 집 위치의 좌표를 확인해 이 두 숫자만 고치면 됩니다.
+  const LAT = 37.8250, LON = 127.0706;
+  const PLACE = '양주 옥정·고읍';
+  const NIGHT_START = 22;   // 밤 10시부터
+  const NIGHT_END   = 7;    // 아침 7시까지 까만 화면
+  const RESET_HOUR  = 7;    // 할 일 체크는 아침 7시에 풀림
+  const WEATHER_EVERY_MIN = 30;
+
+  const DEFAULT_TASKS = ['🦷 이 닦기', '🎒 가방 챙기기', '📚 책 읽기', '🧸 장난감 정리', '🌱 화분 물 주기'];
+  const KEY_TASKS = 'familyDash.tasks.v1';
+  const KEY_DONE  = 'familyDash.done.v1';
+  const KEY_WX    = 'familyDash.weather.v1';
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+  const load = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; } catch { return fallback; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  /* ───────── 시계 · 날짜 ───────── */
+  function renderClock(now) {
+    const h = now.getHours(), m = now.getMinutes();
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    $('ampm').textContent = h < 12 ? '오전' : '오후';
+    $('hm').innerHTML = `${h12}<span class="colon">:</span>${pad(m)}`;
+    const d = now.getDay();
+    const cls = d === 0 ? 'sun' : d === 6 ? 'sat' : '';
+    $('date').innerHTML = `${now.getMonth() + 1}월 ${now.getDate()}일 <span class="dow ${cls}">${DOW[d]}요일</span>`;
+    $('peek').textContent = `${pad(h)}:${pad(m)}`;
+  }
+
+  /* ───────── 밤 화면 ───────── */
+  const isNight = now => { const h = now.getHours(); return h >= NIGHT_START || h < NIGHT_END; };
+  let peekTimer;
+  function renderNight(now) {
+    const night = isNight(now);
+    $('night').classList.toggle('on', night);
+    // 밤에는 '화면 켜짐 유지'를 풀어서 태블릿이 스스로 잠들게 합니다.
+    if (night) letSleep(); else keepAwake();
+  }
+  // 밤에 화면을 톡 치면 10초 동안만 흐린 시계가 보입니다.
+  $('night').addEventListener('pointerdown', () => {
+    $('peek').classList.add('show');
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => $('peek').classList.remove('show'), 10000);
+  });
+
+  /* ───────── 할 일 ───────── */
+  // '하루'는 아침 7시에 시작: 새벽 2시는 아직 '어제'로 칩니다.
+  function dayKey(now) {
+    const t = new Date(now.getTime() - RESET_HOUR * 3600 * 1000);
+    return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  }
+  let tasks = load(KEY_TASKS, null);
+  if (!Array.isArray(tasks)) {
+    tasks = DEFAULT_TASKS.map((text, i) => ({ id: 't' + Date.now().toString(36) + i, text }));
+    save(KEY_TASKS, tasks);
+  }
+  let done = load(KEY_DONE, { day: '', ids: [] });
+
+  function ensureToday() {
+    const k = dayKey(new Date());
+    if (done.day !== k) { done = { day: k, ids: [] }; save(KEY_DONE, done); return true; }
+    return false;
+  }
+
+  let editing = false;
+  function renderTasks() {
+    const list = $('list');
+    list.innerHTML = '';
+    tasks.forEach(t => {
+      const li = document.createElement('li');
+      const isDone = done.ids.includes(t.id);
+      li.className = 'item' + (isDone ? ' done' : '');
+      li.dataset.id = t.id;
+      li.innerHTML = `<span class="box">${isDone ? '✔' : ''}</span><span class="text"></span><button class="del" aria-label="지우기">✖</button>`;
+      li.querySelector('.text').textContent = t.text;
+      list.appendChild(li);
+    });
+    const n = tasks.filter(t => done.ids.includes(t.id)).length;
+    $('progress').textContent = `${n} / ${tasks.length}`;
+    $('barFill').style.width = tasks.length ? (n / tasks.length * 100) + '%' : '0';
+    $('todo').classList.toggle('alldone', tasks.length > 0 && n === tasks.length);
+  }
+
+  $('list').addEventListener('click', e => {
+    const li = e.target.closest('.item');
+    if (!li) return;
+    const id = li.dataset.id;
+    if (editing) {
+      if (e.target.closest('.del')) {
+        tasks = tasks.filter(t => t.id !== id);
+        done.ids = done.ids.filter(x => x !== id);
+        save(KEY_TASKS, tasks); save(KEY_DONE, done); renderTasks();
+      }
+      return;
+    }
+    ensureToday();
+    done.ids = done.ids.includes(id) ? done.ids.filter(x => x !== id) : [...done.ids, id];
+    save(KEY_DONE, done);
+    renderTasks();
+    const again = $('list').querySelector(`[data-id="${id}"]`);
+    if (again && again.classList.contains('done')) again.classList.add('pop');
+  });
+
+  function addTask() {
+    const text = $('newText').value.trim();
+    if (!text) return;
+    tasks.push({ id: 't' + Date.now().toString(36), text });
+    save(KEY_TASKS, tasks);
+    $('newText').value = '';
+    renderTasks();
+  }
+  $('addBtn').addEventListener('click', addTask);
+  $('newText').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+  $('editBtn').addEventListener('click', () => {
+    editing = !editing;
+    $('todo').classList.toggle('editing', editing);
+    $('editBtn').textContent = editing ? '✅ 다 고쳤어요' : '✏️ 목록 고치기';
+    if (!editing) $('newText').blur();
+  });
+
+  /* ───────── 날씨 (Open-Meteo, 키 필요 없음) ───────── */
+  // WMO 날씨 코드 → 그림·이름
+  function wmo(code) {
+    if (code === 0) return ['☀️', '맑음'];
+    if (code === 1) return ['🌤️', '대체로 맑음'];
+    if (code === 2) return ['⛅', '구름 조금'];
+    if (code === 3) return ['☁️', '흐림'];
+    if (code === 45 || code === 48) return ['🌫️', '안개'];
+    if (code >= 51 && code <= 57) return ['🌦️', '이슬비'];
+    if (code >= 61 && code <= 67) return ['🌧️', '비'];
+    if (code >= 71 && code <= 77) return ['❄️', '눈'];
+    if (code >= 80 && code <= 82) return ['🌦️', '소나기'];
+    if (code === 85 || code === 86) return ['🌨️', '눈 소나기'];
+    if (code >= 95) return ['⛈️', '천둥번개'];
+    return ['🌈', '날씨'];
+  }
+  const r = v => (v == null || isNaN(v)) ? '-' : Math.round(v);
+
+  function renderWeather(w) {
+    if (!w) return;
+    const d = w.daily, today = wmo(d.weather_code[0]), tom = wmo(d.weather_code[1]);
+    $('tIcon').textContent = today[0]; $('tLabel').textContent = today[1];
+    $('tTemps').innerHTML = `<span class="hi">${r(d.temperature_2m_max[0])}°</span> / <span class="lo">${r(d.temperature_2m_min[0])}°</span>`;
+    const rainT = d.precipitation_probability_max?.[0];
+    $('tNow').textContent = `지금 ${r(w.current?.temperature_2m)}° · ☔ ${r(rainT)}%`;
+    $('mIcon').textContent = tom[0]; $('mLabel').textContent = tom[1];
+    $('mTemps').innerHTML = `<span class="hi">${r(d.temperature_2m_max[1])}°</span> / <span class="lo">${r(d.temperature_2m_min[1])}°</span>`;
+    $('mRain').textContent = `☔ 비 올 확률 ${r(d.precipitation_probability_max?.[1])}%`;
+    const t = new Date(w._fetchedAt);
+    $('wxMeta').textContent = `${PLACE} · ${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())} 업데이트 · Open-Meteo`;
+  }
+
+  async function fetchWeather() {
+    const url = 'https://api.open-meteo.com/v1/forecast'
+      + `?latitude=${LAT}&longitude=${LON}`
+      + '&current=temperature_2m,weather_code'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+      + '&timezone=Asia%2FSeoul&forecast_days=2';
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      const w = await res.json();
+      if (!w.daily || !w.daily.weather_code || w.daily.weather_code.length < 2) throw new Error('bad data');
+      w._fetchedAt = Date.now();
+      save(KEY_WX, w);
+      renderWeather(w);
+    } catch (err) {
+      const cached = load(KEY_WX, null);
+      // 저장된 예보가 오늘 날짜일 때만 다시 보여 줌 (어제 예보를 '오늘'로 착각하지 않게)
+      const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+      if (cached && cached.daily?.time?.[0] === todayStr) {
+        renderWeather(cached);
+        $('wxMeta').textContent += ' (인터넷 연결 확인 중)';
+      } else {
+        ['tIcon', 'mIcon'].forEach(id => $(id).textContent = '📡');
+        ['tLabel', 'mLabel'].forEach(id => $(id).textContent = '연결 안 됨');
+        $('wxMeta').textContent = '날씨를 불러오지 못했어요 · 잠시 뒤 다시 시도해요';
+      }
+      setTimeout(fetchWeather, 5 * 60 * 1000);
+    }
+  }
+
+  /* ───────── 화면 꺼짐 방지 (Wake Lock) ───────── */
+  let wakeLock = null, wakePending = false;
+  async function letSleep() {
+    if (wakeLock && !wakeLock.released) { try { await wakeLock.release(); } catch {} }
+    wakeLock = null;
+    $('lockState').textContent = '밤이라 화면이 쉬어요 🌙';
+  }
+  async function keepAwake() {
+    if (isNight(new Date())) return;   // 밤에는 잠들게 둠
+    if (!('wakeLock' in navigator)) {
+      $('lockState').textContent = '화면 켜짐 유지: 이 브라우저는 지원 안 함';
+      return;
+    }
+    if (wakePending || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
+    wakePending = true;   // 동시에 두 번 요청하지 않게
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (isNight(new Date())) { lock.release(); return; }   // 기다리는 사이 밤이 됐으면 바로 놓기
+      wakeLock = lock;
+      $('lockState').textContent = '화면 켜짐 유지 ✔';
+      wakeLock.addEventListener('release', () => { if (!isNight(new Date())) $('lockState').textContent = '화면 켜짐 유지: 다시 연결 중'; });
+    } catch (err) {
+      // https가 아니거나, 아직 화면을 한 번도 안 눌렀거나, 절전 모드일 때
+      $('lockState').textContent = location.protocol === 'https:' || location.hostname === 'localhost'
+        ? '화면 켜짐 유지: 화면을 한 번 눌러 주세요'
+        : '화면 켜짐 유지: https 주소에서만 돼요';
+    } finally {
+      wakePending = false;
+    }
+  }
+  document.addEventListener('visibilitychange', keepAwake);
+  document.addEventListener('pointerdown', keepAwake);
+
+  /* ───────── 전체 화면 · 홈 화면 앱 ───────── */
+  const standalone = matchMedia('(display-mode: standalone)').matches
+    || matchMedia('(display-mode: fullscreen)').matches
+    || navigator.standalone === true;
+  const fsEl = document.documentElement;
+  const canFs = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
+  if (standalone || !canFs) $('fsBtn').style.display = 'none';
+  $('fsBtn').addEventListener('click', () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
+      try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+    }
+  });
+
+
+  /* ───────── 매초 갱신 ───────── */
+  let lastMinute = -1, lastDate = new Date().getDate();
+  function tick() {
+    const now = new Date();
+    if (now.getMinutes() !== lastMinute) {
+      lastMinute = now.getMinutes();
+      if (now.getDate() !== lastDate) { lastDate = now.getDate(); fetchWeather(); } // 자정에 '오늘/내일' 새로 받기
+      renderClock(now);
+      renderNight(now);
+      if (ensureToday()) renderTasks();   // 아침 7시가 지나면 체크 풀기
+    }
+  }
+
+  ensureToday();
+  renderTasks();
+  tick();
+  setInterval(tick, 1000);
+  fetchWeather();
+  setInterval(fetchWeather, WEATHER_EVERY_MIN * 60 * 1000);
+})();
+</script>
+</body>
+</html>
